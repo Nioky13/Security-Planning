@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#071120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Security Planning</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #071120;
+      --bg-card: #0e1b30;
+      --bg-card-2: #14243e;
+      --border: #1e3354;
+      --text: #eef4ff;
+      --muted: #8fa6c9;
+      --accent: #1d9bf0;
+      --accent-soft: rgba(29, 155, 240, 0.15);
+      --night: #6366f1;
+      --night-soft: rgba(99, 102, 241, 0.18);
+      --day: #0ea5e9;
+      --day-soft: rgba(14, 165, 233, 0.18);
+      --j8: #14b8a6;
+      --j8-soft: rgba(20, 184, 166, 0.18);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --parking: #a855f7;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px; line-height: 1.4;
+      min-height: 100vh; overflow-x: hidden;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(7, 17, 32, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand img { width: 38px; height: 38px; object-fit: contain; flex-shrink: 0; }
+    .brand-title { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px; }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .month-select {
+      background: var(--bg-card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700; outline: none;
+    }
+    .btn-icon {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-icon:active { transform: scale(0.96); }
+
+    /* Simulation banner */
+    .sim-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: linear-gradient(90deg, rgba(245,158,11,0.22), rgba(234,88,12,0.22));
+      border-bottom: 1px solid rgba(245,158,11,0.45);
+      padding: 8px 14px; font-size: 12px; font-weight: 600; color: #fde68a;
+    }
+    .sim-banner.active { display: flex; }
+    .sim-banner button {
+      background: rgba(239,68,68,0.22); color: #fecaca;
+      border: 1px solid rgba(239,68,68,0.5); border-radius: 8px;
+      padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Main Container */
+    main {
+      padding: 12px 12px calc(82px + var(--safe-bottom));
+      max-width: 1120px; margin: 0 auto;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 12px;
+    }
+    .card-title { font-weight: 700; font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .search-input {
+      flex: 1; min-width: 160px;
+      background: var(--bg-card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      background: var(--bg-card-2); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      border-radius: 7px; padding: 2px 7px; font-size: 11px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-night { background: var(--night-soft); color: #c7d2fe; border: 1px solid rgba(99,102,241,0.4); }
+    .b-day { background: var(--day-soft); color: #bae6fd; border: 1px solid rgba(14,165,233,0.4); }
+    .b-j8 { background: var(--j8-soft); color: #99f6e4; border: 1px solid rgba(20,184,166,0.4); }
+    .b-ok { background: var(--ok-soft); color: #86efac; }
+    .b-warn { background: var(--warn-soft); color: #fde68a; }
+    .b-danger { background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .b-pk { background: rgba(168,85,247,0.2); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.4); }
+    .b-ads { background: rgba(29,155,240,0.16); color: #93c5fd; border: 1px solid rgba(29,155,240,0.35); }
+
+    /* Rule Pill */
+    .rule-note {
+      background: rgba(29, 155, 240, 0.1); border: 1px solid rgba(29, 155, 240, 0.28);
+      border-radius: 10px; padding: 8px 10px; font-size: 11.5px; color: #bfdbfe;
+      margin-bottom: 10px;
+    }
+
+    /* Agent List Cards (Tab 1 - Équipe) */
+    .agent-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 720px) { .agent-grid { grid-template-columns: repeat(2, 1fr); } }
+    .agent-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .agent-card:hover { border-color: var(--accent); }
+    .agent-card:active { transform: scale(0.99); }
+    .agent-card.is-me { border-color: rgba(29, 155, 240, 0.55); box-shadow: inset 0 0 0 1px rgba(29,155,240,0.2); }
+    .agent-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .agent-name { font-weight: 800; font-size: 14px; }
+    .agent-mat { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .agent-tot { text-align: right; }
+    .agent-tot-h { font-size: 17px; font-weight: 800; color: #fff; }
+    .agent-tot-v { font-size: 11px; color: var(--muted); }
+    .week-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .wpill {
+      background: var(--bg-card-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 7px; font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; min-width: 48px;
+    }
+    .wpill span:first-child { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+    .wpill span:last-child { font-weight: 800; font-size: 12px; }
+    .wpill.full { border-color: rgba(245,158,11,0.6); background: var(--warn-soft); color: #fde68a; }
+    .wpill.over { border-color: rgba(239,68,68,0.8); background: var(--danger-soft); color: #fecaca; }
+    .wpill.carry { border-style: dashed; border-color: rgba(99,102,241,0.55); }
+
+    /* Global Matrix Toggle (wide table view on Tab 1) */
+    .matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; }
+    table.matrix { border-collapse: collapse; width: 100%; font-size: 11px; }
+    table.matrix th, table.matrix td { border: 1px solid #182a45; padding: 5px 4px; text-align: center; white-space: nowrap; }
+    table.matrix th { background: #0c182c; color: var(--muted); position: sticky; top: 0; z-index: 2; }
+    table.matrix td.sticky-col, table.matrix th.sticky-col {
+      position: sticky; left: 0; z-index: 3; background: #0d1a2e;
+      text-align: left; padding: 6px 8px; font-weight: 700; min-width: 130px; cursor: pointer;
+    }
+    table.matrix tr:hover td { background: rgba(29, 155, 240, 0.08); }
+    .cell-N { background: rgba(99,102,241,0.28); color: #e0e7ff; font-weight: 700; }
+    .cell-J { background: rgba(14,165,233,0.25); color: #e0f2fe; font-weight: 700; }
+    .cell-J8 { background: rgba(20,184,166,0.25); color: #ccfbf1; font-weight: 700; }
+    .cell-sun { box-shadow: inset 0 -2px 0 #f59e0b; }
+
+    /* Calendar Grid (Tab 2 - Planning) */
+    .cal-header { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day {
+      background: var(--bg-card-2); border: 1px solid var(--border);
+      border-radius: 10px; min-height: 68px; padding: 5px 4px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative;
+    }
+    .cal-day.empty { background: transparent; border-color: transparent; }
+    .cal-day.has-shift { cursor: pointer; }
+    .cal-day.shift-N { background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.55); }
+    .cal-day.shift-J { background: rgba(14,165,233,0.18); border-color: rgba(14,165,233,0.55); }
+    .cal-day.shift-J8 { background: rgba(20,184,166,0.18); border-color: rgba(20,184,166,0.55); }
+    .cal-day.selected { box-shadow: 0 0 0 2px #fff; }
+    .cal-num { font-size: 11px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .cal-sun-tag { font-size: 8.5px; color: #fbbf24; font-weight: 800; }
+    .cal-code { font-size: 12px; font-weight: 800; text-align: center; }
+    .cal-time { font-size: 9.5px; color: #dbeafe; text-align: center; }
+    .cal-lieu { font-size: 8.5px; text-align: center; border-radius: 4px; padding: 1px 3px; font-weight: 700; margin-top: 2px; }
+    .cal-lieu.ADS { background: rgba(29,155,240,0.28); color: #bfdbfe; }
+    .cal-lieu.PARKING { background: rgba(168,85,247,0.34); color: #f3e8ff; }
+
+    /* Swap Candidate Cards */
+    .cand-card {
+      background: var(--bg-card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .cand-card.valid { border-left: 3px solid var(--ok); }
+    .cand-card.blocked { border-left: 3px solid var(--danger); opacity: 0.72; }
+    .btn-sm {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-sm.secondary { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm.danger { background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.5); color: #fecaca; }
+    .btn-wa {
+      background: #16a34a; color: #fff; border: none; border-radius: 8px;
+      padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn-wa:active { transform: scale(0.96); }
+    .btn-wa.mini { padding: 5px 8px; font-size: 11px; }
+    .swap-opt-group {
+      display: inline-flex; align-items: center; gap: 3px;
+      margin: 3px 6px 3px 0; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 10px; padding: 3px;
+    }
+    .wa-textarea {
+      width: 100%; min-height: 165px; background: var(--bg-card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      font-family: inherit; font-size: 13px; line-height: 1.45; resize: vertical; outline: none;
+    }
+    .wa-textarea:focus { border-color: #22c55e; }
+    .alert-box {
+      border-radius: 10px; padding: 9px 11px; font-size: 12px; margin-bottom: 10px;
+    }
+    .alert-box.danger { background: var(--danger-soft); border: 1px solid rgba(239,68,68,0.5); color: #fecaca; }
+    .alert-box.warn { background: var(--warn-soft); border: 1px solid rgba(245,158,11,0.5); color: #fde68a; }
+
+    /* Modal Bottom Sheet (Agent Hours Detail) */
+    .sheet-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 80;
+      background: rgba(2, 6, 15, 0.78); backdrop-filter: blur(4px);
+      align-items: flex-end; justify-content: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      background: #0b1629; border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0; width: 100%; max-width: 720px;
+      max-height: 88vh; overflow-y: auto;
+      padding: 14px 16px calc(20px + var(--safe-bottom));
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-handle { width: 42px; height: 4px; background: #334e75; border-radius: 4px; margin: 0 auto 12px; }
+
+    /* Compare Grid */
+    .cmp-row {
+      display: grid; grid-template-columns: 52px 1fr 1fr 94px; gap: 6px;
+      align-items: center; padding: 7px 6px; border-bottom: 1px solid #152540; font-size: 12px;
+    }
+    .cmp-row.head { font-weight: 800; color: var(--muted); font-size: 11px; background: #0c182c; border-radius: 8px; }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 2px dashed var(--accent); border-radius: 16px;
+      background: rgba(29, 155, 240, 0.08);
+      padding: 24px 16px; text-align: center; cursor: pointer;
+    }
+    .dropzone:active { background: rgba(29, 155, 240, 0.16); }
+
+    /* Bottom Navigation Bar (Native Android Feel) */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(9, 19, 36, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 4px; border-radius: 12px; cursor: pointer; font-size: 11px; font-weight: 600;
+    }
+    .nav-btn .ico { font-size: 19px; line-height: 1; }
+    .nav-btn.active { color: var(--accent); background: rgba(29, 155, 240, 0.12); font-weight: 800; }
+
+    select.full-select {
+      width: 100%; background: var(--bg-card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px; font-weight: 700; outline: none;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi { background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px; text-align: center; }
+    .kpi-v { font-size: 18px; font-weight: 800; }
+    .kpi-l { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .toast {
+      position: fixed; bottom: calc(78px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+      background: #102442; color: #fff; border: 1px solid var(--accent);
+      padding: 9px 16px; border-radius: 24px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 120; display: none; white-space: nowrap;
+    }
+    .toast.show { display: block; animation: fadeIn 0.18s ease; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <img id="appLogo" src="./icons/logo.png" alt="Security" onerror="this.src=window.FALLBACK_LOGO" />
+      <div>
+        <div class="brand-title">SECURITY PLANNING</div>
+        <div class="brand-sub" id="siteSubtitle">ONET SA — ADS & Parking</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="monthSelector" class="month-select" aria-label="Mois"></select>
+      <button class="btn-icon" onclick="switchTab('pdf')">+ PDF</button>
+    </div>
+  </header>
+
+  <!-- SIMULATION BANNER -->
+  <div id="simBanner" class="sim-banner">
+    <span id="simText">Mode simulation : 0 échange</span>
+    <button onclick="resetSimulation()">Réinitialiser</button>
+  </div>
+
+  <main>
+    <!-- TAB 1: EQUIPE (TOUT LE MONDE) -->
+    <section id="tab-team" class="tab-pane active">
+      <div class="rule-note">
+        <strong>Règles actives :</strong> Max <strong>48h/semaine</strong> · repos <strong>11h</strong> · max <strong>6 jours consécutifs</strong>.
+        Nuit Dimanche→Lundi (19h–07h) = <strong>5h</strong> sur la semaine du dimanche + <strong>7h</strong> reportées sur la semaine suivante.
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <input id="teamSearch" class="search-input" type="search" placeholder="Rechercher un agent..." oninput="renderTeam()" />
+          <button id="viewModeBtn" class="btn-sm secondary" onclick="toggleTeamView()">Vue Tableau</button>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="chips" id="roleFilters">
+            <button class="chip active" data-role="ALL" onclick="setRoleFilter('ALL')">Tous</button>
+            <button class="chip" data-role="N" onclick="setRoleFilter('N')">🌙 Nuit</button>
+            <button class="chip" data-role="J" onclick="setRoleFilter('J')">☀️ Jour</button>
+          </div>
+          <div class="chips" id="lieuFilters">
+            <button class="chip active" data-lieu="ALL" onclick="setLieuFilter('ALL')">ADS+PK</button>
+            <button class="chip" data-lieu="ADS" onclick="setLieuFilter('ADS')">ADS</button>
+            <button class="chip" data-lieu="PARKING" onclick="setLieuFilter('PARKING')">Parking</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="teamContainer"></div>
+    </section>
+
+    <!-- TAB 2: PLANNING & PERMUTATIONS -->
+    <section id="tab-planning" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>Agent sélectionné</span>
+          <span id="planAgentMeta" class="badge b-ads"></span>
+        </div>
+        <select id="planAgentSelect" class="full-select" onchange="selectPlanAgent(this.value)"></select>
+        <div id="planWeekBar" class="week-pills" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="calTitle">Calendrier</span>
+          <span style="font-size:11px;color:var(--muted);">Clique une vacation pour permuter</span>
+        </div>
+        <div class="cal-header">
+          <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div style="color:#fbbf24;">Dim</div>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+
+      <div id="swapPanel" class="card" style="display:none;"></div>
+    </section>
+
+    <!-- TAB 3: COMPARATEUR 2 AGENTS -->
+    <section id="tab-compare" class="tab-pane">
+      <div class="card">
+        <div class="card-title">Comparer 2 agents (échanges possibles)</div>
+        <div class="row">
+          <div style="flex:1;min-width:140px;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Agent A</div>
+            <select id="cmpA" class="full-select" onchange="renderCompare()"></select>
+          </div>
+          <div style="flex:1;min-width:140px;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Agent B</div>
+            <select id="cmpB" class="full-select" onchange="renderCompare()"></select>
+          </div>
+        </div>
+        <div id="cmpSummary" style="margin-top:10px;"></div>
+      </div>
+      <div class="card" id="cmpTable"></div>
+    </section>
+
+    <!-- TAB 4: IMPORT PDF & GESTION DES MOIS -->
+    <section id="tab-pdf" class="tab-pane">
+      <div class="card">
+        <div class="card-title">Importer un nouveau planning PDF</div>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px;">
+          Sélectionne n'importe quel PDF mensuel ONET / e-bmsoft (ADS + Parking, 28 à 31 jours). Tout est lu <strong>100% hors-ligne sur ton téléphone</strong> et les semaines + bascules Dimanche→Lundi (5h/7h) sont recalculées automatiquement.
+        </p>
+        <div class="dropzone" onclick="document.getElementById('pdfInput').click()">
+          <div style="font-size:32px;margin-bottom:6px;">📄</div>
+          <div style="font-weight:800;font-size:14px;margin-bottom:4px;">Appuie ici pour choisir un fichier PDF</div>
+          <div style="font-size:11.5px;color:var(--muted);">Format ONET / e-bmsoft multi-pages accepté</div>
+          <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfFile(this.files[0])" />
+        </div>
+        <div id="pdfStatus" style="margin-top:10px;font-size:12.5px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Mois enregistrés sur l'appareil</span>
+          <span class="badge b-ok" id="monthsCountBadge">1 mois</span>
+        </div>
+        <div id="savedMonthsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Report du mois précédent (nuit du dernier dimanche)</div>
+        <p style="margin:0 0 8px;color:var(--muted);font-size:12px;">
+          Si le mois précédent est importé dans l'appli, le report de <strong>+7h</strong> est automatique. Sinon, tu peux saisir un report manuel pour un agent sur la 1re semaine du mois affiché :
+        </p>
+        <div class="row">
+          <select id="carryAgentSel" class="full-select" style="flex:2;min-width:150px;"></select>
+          <select id="carryHoursSel" class="month-select" style="flex:1;padding:10px;">
+            <option value="0">0h</option>
+            <option value="7">+7h (Nuit dim.)</option>
+            <option value="5">+5h</option>
+            <option value="12">+12h</option>
+          </select>
+          <button class="btn-sm" onclick="saveManualCarry()">Appliquer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Sauvegarde / Partage</div>
+        <div class="row">
+          <button class="btn-sm secondary" onclick="exportBackup()">Exporter JSON</button>
+          <button class="btn-sm secondary" onclick="document.getElementById('jsonImport').click()">Importer JSON</button>
+          <input id="jsonImport" type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0])" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- AGENT DETAIL BOTTOM SHEET -->
+  <div id="agentSheet" class="sheet-backdrop" onclick="if(event.target===this) closeAgentSheet()">
+    <div class="sheet" id="agentSheetContent"></div>
+  </div>
+
+  <!-- WHATSAPP SHARE BOTTOM SHEET -->
+  <div id="waSheet" class="sheet-backdrop" onclick="if(event.target===this) closeWaSheet()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;">💬 Partager sur WhatsApp</div>
+          <div id="waSheetSub" style="font-size:11.5px;color:var(--muted);">Message prêt à envoyer (modifiable ci-dessous)</div>
+        </div>
+        <button class="btn-sm secondary" onclick="closeWaSheet()">Fermer</button>
+      </div>
+      <textarea id="waText" class="wa-textarea" oninput="syncWaLink()"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <a id="waSendLink" class="btn-wa" style="flex:2;padding:11px 14px;font-size:13px;" href="#" target="_blank" rel="noopener noreferrer">💬 Ouvrir WhatsApp</a>
+        <button class="btn-sm secondary" style="flex:1;padding:11px 10px;" onclick="copyWaMessage()">📋 Copier</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="team" onclick="switchTab('team')">
+      <span class="ico">👥</span><span>Équipe</span>
+    </button>
+    <button class="nav-btn" data-tab="planning" onclick="switchTab('planning')">
+      <span class="ico">📅</span><span>Planning</span>
+    </button>
+    <button class="nav-btn" data-tab="compare" onclick="switchTab('compare')">
+      <span class="ico">⚖️</span><span>Comparer</span>
+    </button>
+    <button class="nav-btn" data-tab="pdf" onclick="switchTab('pdf')">
+      <span class="ico">📄</span><span>PDF / Mois</span>
+    </button>
+  </nav>
+
+  <!-- PDF.js: offline local bundle first, CDN fallback if opened outside APK -->
+  <script>
+    window.FALLBACK_LOGO = "data:image/png;base64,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";
+    window.PDFJS_READY = false;
+    function loadPdfJs() {
+      return new Promise((resolve, reject) => {
+        if (window.pdfjsLib) return resolve(window.pdfjsLib);
+        const s = document.createElement('script');
+        s.src = './vendor/pdf.min.js';
+        s.onload = () => {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+          window.PDFJS_READY = true;
+          resolve(window.pdfjsLib);
+        };
+        s.onerror = () => {
+          const s2 = document.createElement('script');
+          s2.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          s2.onload = () => {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            window.PDFJS_READY = true;
+            resolve(window.pdfjsLib);
+          };
+          s2.onerror = () => reject(new Error('PDF.js introuvable (hors-ligne sans vendor/pdf.min.js)'));
+          document.head.appendChild(s2);
+        };
+        document.head.appendChild(s);
+      });
+    }
+    loadPdfJs().catch(() => {});
+  </script>
+
+  <script>
+    const STORAGE_KEY = 'security_planning_months_v1';
+    const DEFAULT_MONTHS = {"2027-01": {"key": "2027-01", "year": 2027, "month": 1, "daysInMonth": 31, "site": "ONET SA — Surveillance ADS & Parking", "importedAt": "2026-12-23", "sourceFile": "Planning général mois de janvier 2027 ONET SA.pdf", "agents": [{"id": "000001207010", "name": "BORS, ELENA", "matricule": "000001207010", "shifts": [{"day": 7, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 8, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 11, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 13, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 15, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 19, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 24, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 28, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 29, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 30, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000000741161", "name": "BOUHAOUS, FETHI", "matricule": "000000741161", "shifts": [{"day": 7, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 8, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 9, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 10, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 13, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 14, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 15, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 22, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 23, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 24, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 25, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 28, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 29, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001275677", "name": "BOUNIF, MOHAMED", "matricule": "000001275677", "shifts": [{"day": 2, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 7, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 8, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 9, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 10, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 13, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 14, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 15, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 18, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 19, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 20, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 21, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 26, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 28, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001216246", "name": "CHEVENIER, LUC", "matricule": "000001216246", "shifts": [{"day": 1, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 2, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 3, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 8, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 9, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 10, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 12, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 19, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 25, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 26, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 30, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 31, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001216981", "name": "D ESPINOSE, MAXIME", "matricule": "000001216981", "shifts": [{"day": 5, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 6, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 14, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 15, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 16, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 17, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 20, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 21, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 22, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 27, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 29, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 30, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 31, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001227601", "name": "ENGAMBA, FAUSTIN", "matricule": "000001227601", "shifts": [{"day": 1, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 4, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 5, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 9, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 14, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 15, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 19, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 20, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 22, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 23, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 26, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 30, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 31, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}]}, {"id": "F1345-IN-970", "name": "F BELARBI Rachid", "matricule": "F1345-IN-970", "shifts": [{"day": 2, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 3, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 9, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 10, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 16, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 17, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 23, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 24, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 30, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 31, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}]}, {"id": "000001190084", "name": "GAOUAOU, INES", "matricule": "000001190084", "shifts": [{"day": 1, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 3, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 4, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 8, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 11, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 14, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 18, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 19, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 23, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 24, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 27, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 28, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 29, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 30, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001258618", "name": "KOLTOUN, LOURYI", "matricule": "000001258618", "shifts": [{"day": 3, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 6, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 7, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 10, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 11, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 12, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 13, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 18, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 21, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 24, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 26, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 27, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001238315", "name": "KOSUMOVIC, DIAR", "matricule": "000001238315", "shifts": [{"day": 3, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 5, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 6, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 12, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 13, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 14, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 16, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 17, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 21, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 22, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 23, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 25, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 26, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 27, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 29, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 31, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001193412", "name": "LABINA, JEAN", "matricule": "000001193412", "shifts": [{"day": 1, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "PARKING"}, {"day": 2, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 4, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 5, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 6, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 12, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 15, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 18, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 20, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 22, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 31, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000000748618", "name": "M BAYE, SALIOU", "matricule": "000000748618", "shifts": [{"day": 1, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 4, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 5, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 6, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 7, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 11, "code": "J8", "start": "08:00", "end": "15:00", "hours": 7, "lieu": "ADS"}, {"day": 12, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 16, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 17, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 20, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 21, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 22, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 25, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 26, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}, {"day": 27, "code": "J", "start": "07:00", "end": "19:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001049066", "name": "MOTTA, LAURENT", "matricule": "000001049066", "shifts": [{"day": 2, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 3, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 4, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 7, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 8, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 11, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 12, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 16, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 17, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 20, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 21, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 27, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 28, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001308106", "name": "NOURA, ABOUBAKR ESSEDDINE", "matricule": "000001308106", "shifts": [{"day": 1, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 2, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 4, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 18, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}, {"id": "000001267574", "name": "PLOTNIKOV, ANDREI", "matricule": "000001267574", "shifts": [{"day": 5, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 6, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 11, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 13, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 16, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 17, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 18, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 19, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 23, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 24, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "PARKING"}, {"day": 25, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 28, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}, {"day": 29, "code": "N", "start": "19:00", "end": "07:00", "hours": 12, "lieu": "ADS"}]}], "manualCarryIn": {}}};
+    const MONTH_NAMES = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+    const DAY_SHORT = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+
+    let state = {
+      months: {},
+      currentMonthKey: '2027-01',
+      simShifts: null, // deep clone of current month agents when simulating
+      simCount: 0,
+      tab: 'team',
+      teamView: 'cards', // 'cards' | 'matrix'
+      roleFilter: 'ALL',
+      lieuFilter: 'ALL',
+      selectedAgentId: null,
+      selectedDay: null,
+      cmpA: null,
+      cmpB: null
+    };
+
+    function initApp() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && Object.keys(saved).length > 0) {
+          state.months = saved;
+        } else {
+          state.months = JSON.parse(JSON.stringify(DEFAULT_MONTHS));
+          persistMonths();
+        }
+      } catch (e) {
+        state.months = JSON.parse(JSON.stringify(DEFAULT_MONTHS));
+      }
+      const keys = Object.keys(state.months).sort();
+      state.currentMonthKey = keys.includes('2027-01') ? '2027-01' : keys[keys.length - 1];
+      loadMonthState(state.currentMonthKey);
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    function persistMonths() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.months)); } catch (e) {}
+    }
+
+    function getMonth() {
+      return state.months[state.currentMonthKey];
+    }
+
+    function getWorkingAgents() {
+      return state.simShifts || getMonth().agents;
+    }
+
+    function loadMonthState(monthKey) {
+      state.currentMonthKey = monthKey;
+      state.simShifts = null;
+      state.simCount = 0;
+      state.selectedDay = null;
+      const m = getMonth();
+      const agents = m.agents;
+      const me = agents.find(a => a.name.toUpperCase().includes('MOTTA')) || agents[0];
+      state.selectedAgentId = me ? me.id : null;
+      state.cmpA = me ? me.id : (agents[0] && agents[0].id);
+      const other = agents.find(a => a.id !== state.cmpA && getAgentRole(a) === getAgentRole(me || agents[0])) || agents[1] || agents[0];
+      state.cmpB = other ? other.id : null;
+      updateMonthSelector();
+      updateSimBanner();
+      renderAll();
+    }
+
+    function updateMonthSelector() {
+      const sel = document.getElementById('monthSelector');
+      const keys = Object.keys(state.months).sort().reverse();
+      sel.innerHTML = keys.map(k => {
+        const m = state.months[k];
+        return `<option value="${k}" ${k === state.currentMonthKey ? 'selected' : ''}>${MONTH_NAMES[m.month - 1]} ${m.year}</option>`;
+      }).join('');
+      sel.onchange = () => loadMonthState(sel.value);
+      const m = getMonth();
+      document.getElementById('siteSubtitle').textContent = m.site || 'ONET SA — ADS & Parking';
+    }
+
+    /* ================= DATE & ISO WEEK ENGINE (WITH SUNDAY 5h/7h SPLIT) ================= */
+    function getISOWeekInfo(year, month, day) {
+      const d = new Date(Date.UTC(year, month - 1, day));
+      const dayNum = d.getUTCDay() || 7; // Mon=1 .. Sun=7
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return { weekYear: d.getUTCFullYear(), week: weekNo, key: `${d.getUTCFullYear()}-W${String(weekNo).padStart(2,'0')}`, label: `S${weekNo}` };
+    }
+
+    function getDayOfWeekMon1(year, month, day) {
+      const dow = new Date(year, month - 1, day).getDay();
+      return dow === 0 ? 7 : dow; // 1=Mon .. 7=Sun
+    }
+
+    function getMonthWeeks(m) {
+      const weeks = [];
+      const seen = new Map();
+      for (let d = 1; d <= m.daysInMonth; d++) {
+        const wi = getISOWeekInfo(m.year, m.month, d);
+        if (!seen.has(wi.key)) {
+          const obj = { ...wi, days: [] };
+          seen.set(wi.key, obj);
+          weeks.push(obj);
+        }
+        seen.get(wi.key).days.push(d);
+      }
+      // Next week key after last day of month (for Sunday carryover on last day!)
+      const nextDate = new Date(Date.UTC(m.year, m.month - 1, m.daysInMonth + 1));
+      const nextWi = getISOWeekInfo(nextDate.getUTCFullYear(), nextDate.getUTCMonth() + 1, nextDate.getUTCDate());
+      return { weeks, nextWeek: nextWi };
+    }
+
+    function parseHHMM(str) {
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function splitShiftHours(shift, year, month) {
+      const sMin = parseHHMM(shift.start);
+      const eMin = parseHHMM(shift.end);
+      const isNight = eMin <= sMin;
+      const dow = getDayOfWeekMon1(year, month, shift.day); // 7 = Sunday
+      const curW = getISOWeekInfo(year, month, shift.day);
+      if (isNight && dow === 7) {
+        const beforeMidnight = (1440 - sMin) / 60; // 5h for 19:00
+        const afterMidnight = eMin / 60;           // 7h for 07:00
+        const nextD = new Date(Date.UTC(year, month - 1, shift.day + 1));
+        const nextW = getISOWeekInfo(nextD.getUTCFullYear(), nextD.getUTCMonth() + 1, nextD.getUTCDate());
+        return {
+          total: beforeMidnight + afterMidnight,
+          isSundaySplit: true,
+          parts: [
+            { weekKey: curW.key, weekLabel: curW.label, hours: beforeMidnight },
+            { weekKey: nextW.key, weekLabel: nextW.label, hours: afterMidnight }
+          ]
+        };
+      }
+      const total = isNight ? (eMin + 1440 - sMin) / 60 : (eMin - sMin) / 60;
+      return {
+        total,
+        isSundaySplit: false,
+        parts: [{ weekKey: curW.key, weekLabel: curW.label, hours: total }]
+      };
+    }
+
+    // Automatic inter-month carryover from previous stored month (or manual override)
+    function getCarryInForAgent(agent, m) {
+      const manual = m.manualCarryIn && m.manualCarryIn[agent.id];
+      const firstWeek = getISOWeekInfo(m.year, m.month, 1);
+      if (manual && manual > 0) {
+        return { weekKey: firstWeek.key, hours: Number(manual), source: 'manuel' };
+      }
+      // Check previous month in storage
+      const prevDate = new Date(Date.UTC(m.year, m.month - 1, 0)); // last day of prev month
+      const py = prevDate.getUTCFullYear(), pm = prevDate.getUTCMonth() + 1;
+      const pKey = `${py}-${String(pm).padStart(2,'0')}`;
+      const prevM = state.months[pKey];
+      if (!prevM) return { weekKey: firstWeek.key, hours: 0, source: null };
+
+      const prevAgent = prevM.agents.find(a => (agent.matricule && a.matricule === agent.matricule) || a.name.toUpperCase() === agent.name.toUpperCase());
+      if (!prevAgent) return { weekKey: firstWeek.key, hours: 0, source: null };
+
+      let carryH = 0;
+      for (const sh of prevAgent.shifts) {
+        const sp = splitShiftHours(sh, py, pm);
+        for (const p of sp.parts) {
+          if (p.weekKey === firstWeek.key) carryH += p.hours;
+        }
+      }
+      return { weekKey: firstWeek.key, hours: carryH, source: carryH > 0 ? pKey : null };
+    }
+
+    function getPrevMonthTrailingStreak(agent, m) {
+      const prevDate = new Date(Date.UTC(m.year, m.month - 1, 0));
+      const py = prevDate.getUTCFullYear(), pm = prevDate.getUTCMonth() + 1;
+      const pKey = `${py}-${String(pm).padStart(2,'0')}`;
+      const prevM = state.months[pKey];
+      if (!prevM) return 0;
+      const prevAgent = prevM.agents.find(a => (agent.matricule && a.matricule === agent.matricule) || a.name.toUpperCase() === agent.name.toUpperCase());
+      if (!prevAgent) return 0;
+      const worked = new Set(prevAgent.shifts.map(s => s.day));
+      let count = 0;
+      for (let d = prevM.daysInMonth; d >= 1; d--) {
+        if (worked.has(d)) count++;
+        else break;
+      }
+      return count;
+    }
+
+    function computeConsecutiveStreaks(shifts, agent, m = getMonth()) {
+      const days = Array.from(new Set(shifts.map(s => s.day))).sort((a, b) => a - b);
+      const prevTrailing = agent ? getPrevMonthTrailingStreak(agent, m) : 0;
+      const streaks = [];
+      if (days.length > 0) {
+        let start = days[0], end = days[0];
+        for (let i = 1; i < days.length; i++) {
+          if (days[i] === end + 1) {
+            end = days[i];
+          } else {
+            const len = (end - start + 1) + (start === 1 ? prevTrailing : 0);
+            streaks.push({ start, end, length: len, includesPrev: start === 1 && prevTrailing > 0 });
+            start = end = days[i];
+          }
+        }
+        const len = (end - start + 1) + (start === 1 ? prevTrailing : 0);
+        streaks.push({ start, end, length: len, includesPrev: start === 1 && prevTrailing > 0 });
+      }
+      let maxStreak = 0, longestRange = null;
+      for (const st of streaks) {
+        if (st.length > maxStreak) { maxStreak = st.length; longestRange = st; }
+      }
+      return {
+        maxStreak,
+        longestRange,
+        prevTrailing,
+        streaks,
+        over6: streaks.filter(s => s.length > 6),
+        at6: streaks.filter(s => s.length === 6)
+      };
+    }
+
+    function computeAgentStats(agent, m = getMonth(), lieuOnly = 'ALL') {
+      const { weeks, nextWeek } = getMonthWeeks(m);
+      const weekMap = {};
+      weeks.forEach(w => { weekMap[w.key] = { ...w, hours: 0, carryIn: 0, sundayMinus: 0, items: [] }; });
+      let carryOutNextMonth = 0;
+
+      // Apply carry-in from previous month if ALL lieux (legal 48h applies to total worked hours)
+      const carry = getCarryInForAgent(agent, m);
+      if (lieuOnly === 'ALL' && carry.hours > 0 && weekMap[carry.weekKey]) {
+        weekMap[carry.weekKey].hours += carry.hours;
+        weekMap[carry.weekKey].carryIn += carry.hours;
+      }
+
+      const shifts = lieuOnly === 'ALL' ? agent.shifts : agent.shifts.filter(s => s.lieu === lieuOnly);
+      let totalHours = 0, adsHours = 0, pkHours = 0;
+
+      for (const sh of shifts) {
+        const sp = splitShiftHours(sh, m.year, m.month);
+        totalHours += sp.total;
+        if (sh.lieu === 'PARKING') pkHours += sp.total; else adsHours += sp.total;
+
+        for (const part of sp.parts) {
+          if (weekMap[part.weekKey]) {
+            weekMap[part.weekKey].hours += part.hours;
+            weekMap[part.weekKey].items.push({ day: sh.day, code: sh.code, hours: part.hours, split: sp.isSundaySplit, isCarry: part.weekKey !== getISOWeekInfo(m.year, m.month, sh.day).key });
+          } else if (part.weekKey === nextWeek.key) {
+            carryOutNextMonth += part.hours;
+          }
+        }
+      }
+
+      // Legal consecutive days always evaluated across all shifts of the agent
+      const streakInfo = computeConsecutiveStreaks(agent.shifts, agent, m);
+
+      return {
+        totalHours, adsHours, pkHours,
+        count: shifts.length,
+        weeks: weeks.map(w => weekMap[w.key]),
+        weekMap,
+        nextWeekLabel: nextWeek.label,
+        carryOutNextMonth,
+        carryIn: carry,
+        streakInfo
+      };
+    }
+
+    function getAgentRole(agent) {
+      if (!agent || !agent.shifts.length) return 'N';
+      const hasN = agent.shifts.some(s => s.code === 'N');
+      const hasJ = agent.shifts.some(s => s.code !== 'N');
+      if (hasN && !hasJ) return 'N';
+      if (hasJ && !hasN) return 'J';
+      return 'MIX';
+    }
+
+    /* ================= LEGAL REST (11h), 6 CONSECUTIVE DAYS & 48h CHECK ENGINE ================= */
+    function getShiftIntervalMin(shift) {
+      const base = (shift.day - 1) * 1440;
+      const s = parseHHMM(shift.start);
+      const e = parseHHMM(shift.end);
+      return { start: base + s, end: base + (e <= s ? e + 1440 : e) };
+    }
+
+    function validateSchedule(shifts, agentObj, m = getMonth()) {
+      // 1. Same day collision & 11h rest check
+      const sorted = [...shifts].sort((a, b) => a.day - b.day || parseHHMM(a.start) - parseHHMM(b.start));
+      for (let i = 0; i < sorted.length; i++) {
+        if (i > 0) {
+          if (sorted[i].day === sorted[i - 1].day) {
+            return { ok: false, reason: `Déjà en poste le ${sorted[i].day}` };
+          }
+          const prev = getShiftIntervalMin(sorted[i - 1]);
+          const curr = getShiftIntervalMin(sorted[i]);
+          const restH = (curr.start - prev.end) / 60;
+          if (restH < 11) {
+            return { ok: false, reason: `Repos insuffisant (${restH.toFixed(0)}h < 11h entre le ${sorted[i-1].day} et le ${sorted[i].day})` };
+          }
+        }
+      }
+      // 2. Max 6 consecutive working days (including previous month carryover)
+      const streak = computeConsecutiveStreaks(sorted, agentObj, m);
+      if (streak.over6.length > 0) {
+        const r = streak.over6[0];
+        const rangeTxt = r.includesPrev ? `fin mois préc. au ${r.end}` : `du ${r.start} au ${r.end}`;
+        return { ok: false, reason: `Dépasse 6 jours consécutifs (${r.length}j d'affilée, ${rangeTxt})` };
+      }
+      // 3. Strict <= 48h per week (with 5h/7h Sunday split + carryIn)
+      const tempAgent = { ...agentObj, shifts: sorted };
+      const stats = computeAgentStats(tempAgent, m, 'ALL');
+      for (const w of stats.weeks) {
+        if (w.hours > 48) {
+          return { ok: false, reason: `Dépasse 48h en ${w.label} (${w.hours}h)` };
+        }
+      }
+      return { ok: true, stats };
+    }
+
+    /* ================= RENDERING ================= */
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+      renderAll();
+    }
+
+    function renderAll() {
+      if (state.tab === 'team') renderTeam();
+      if (state.tab === 'planning') renderPlanning();
+      if (state.tab === 'compare') renderCompare();
+      if (state.tab === 'pdf') renderPdfTab();
+    }
+
+    function setRoleFilter(r) {
+      state.roleFilter = r;
+      document.querySelectorAll('#roleFilters .chip').forEach(c => c.classList.toggle('active', c.dataset.role === r));
+      renderTeam();
+    }
+
+    function setLieuFilter(l) {
+      state.lieuFilter = l;
+      document.querySelectorAll('#lieuFilters .chip').forEach(c => c.classList.toggle('active', c.dataset.lieu === l));
+      renderTeam();
+    }
+
+    function toggleTeamView() {
+      state.teamView = state.teamView === 'cards' ? 'matrix' : 'cards';
+      document.getElementById('viewModeBtn').textContent = state.teamView === 'cards' ? 'Vue Tableau' : 'Vue Cartes';
+      renderTeam();
+    }
+
+    function getFilteredAgents() {
+      const q = (document.getElementById('teamSearch')?.value || '').trim().toLowerCase();
+      return getWorkingAgents().filter(a => {
+        if (q && !a.name.toLowerCase().includes(q) && !(a.matricule || '').toLowerCase().includes(q)) return false;
+        const role = getAgentRole(a);
+        if (state.roleFilter === 'N' && role !== 'N' && role !== 'MIX') return false;
+        if (state.roleFilter === 'J' && role !== 'J' && role !== 'MIX') return false;
+        if (state.lieuFilter !== 'ALL' && !a.shifts.some(s => s.lieu === state.lieuFilter)) return false;
+        return true;
+      });
+    }
+
+    function renderTeam() {
+      const m = getMonth();
+      const agents = getFilteredAgents();
+      const box = document.getElementById('teamContainer');
+      if (!agents.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">Aucun agent trouvé.</div>`;
+        return;
+      }
+
+      if (state.teamView === 'matrix') {
+        const days = Array.from({ length: m.daysInMonth }, (_, i) => i + 1);
+        let html = `<div class="matrix-wrap"><table class="matrix"><thead><tr><th class="sticky-col">Agent (clic = heures)</th><th>Tot</th>`;
+        days.forEach(d => {
+          const dow = getDayOfWeekMon1(m.year, m.month, d);
+          const lbl = DAY_SHORT[dow % 7][0];
+          html += `<th style="${dow === 7 ? 'color:#fbbf24;' : ''}">${lbl}<br>${d}</th>`;
+        });
+        html += `</tr></thead><tbody>`;
+        agents.forEach(a => {
+          const st = computeAgentStats(a, m, state.lieuFilter);
+          const byD = {};
+          a.shifts.filter(s => state.lieuFilter === 'ALL' || s.lieu === state.lieuFilter).forEach(s => byD[s.day] = s);
+          const stWarn = st.streakInfo.maxStreak > 6 ? ' 🚨' : (st.streakInfo.maxStreak === 6 ? ' ⚠️' : '');
+          html += `<tr><td class="sticky-col" onclick="openAgentSheet('${a.id}')">${a.name}${stWarn}</td><td style="font-weight:800;">${st.totalHours}h</td>`;
+          days.forEach(d => {
+            const sh = byD[d];
+            const isSun = getDayOfWeekMon1(m.year, m.month, d) === 7;
+            if (!sh) {
+              html += `<td></td>`;
+            } else {
+              const cls = sh.code === 'N' ? 'cell-N' : (sh.code === 'J8' ? 'cell-J8' : 'cell-J');
+              html += `<td class="${cls} ${isSun && sh.code === 'N' ? 'cell-sun' : ''}" onclick="openAgentSheet('${a.id}')">${sh.code}${sh.lieu === 'PARKING' ? '·P' : ''}</td>`;
+            }
+          });
+          html += `</tr>`;
+        });
+        html += `</tbody></table></div>`;
+        box.innerHTML = html;
+        return;
+      }
+
+      // Cards view (Mobile-first)
+      let html = `<div class="agent-grid">`;
+      agents.forEach(a => {
+        const st = computeAgentStats(a, m, state.lieuFilter);
+        const role = getAgentRole(a);
+        const isMe = a.name.toUpperCase().includes('MOTTA');
+        const roleBadge = role === 'N' ? `<span class="badge b-night">🌙 Nuit</span>` : (role === 'J' ? `<span class="badge b-day">☀️ Jour</span>` : `<span class="badge b-j8">Mixte</span>`);
+        const pills = st.weeks.map(w => {
+          const cls = w.hours > 48 ? 'over' : (w.hours >= 45 ? 'full' : '');
+          return `<div class="wpill ${cls}"><span>${w.label}</span><span>${w.hours}h</span></div>`;
+        }).join('') + (st.carryOutNextMonth > 0 ? `<div class="wpill carry"><span>→${st.nextWeekLabel}</span><span>+${st.carryOutNextMonth}h</span></div>` : '');
+
+        html += `
+          <div class="agent-card ${isMe ? 'is-me' : ''}" onclick="openAgentSheet('${a.id}')">
+            <div class="agent-top">
+              <div>
+                <div class="agent-name">${a.name} ${isMe ? '<span class="badge b-ads">MOI</span>' : ''}</div>
+                <div class="agent-mat">${a.matricule || ''} ${roleBadge}${st.streakInfo.maxStreak > 6 ? ` <span class="badge b-danger">🚨 ${st.streakInfo.maxStreak}j d'affilée</span>` : (st.streakInfo.maxStreak === 6 ? ` <span class="badge b-warn">⚠️ 6j d'affilée</span>` : '')}</div>
+              </div>
+              <div class="agent-tot">
+                <div class="agent-tot-h">${st.totalHours}h</div>
+                <div class="agent-tot-v">${st.count} vac.</div>
+              </div>
+            </div>
+            <div class="week-pills">${pills}</div>
+          </div>
+        `;
+      });
+      html += `</div>`;
+      box.innerHTML = html;
+    }
+
+    /* ================= AGENT HOURS DETAIL SHEET (CLICK ON AGENT) ================= */
+    function openAgentSheet(agentId) {
+      const m = getMonth();
+      const agent = getWorkingAgents().find(a => a.id === agentId);
+      if (!agent) return;
+      const st = computeAgentStats(agent, m, 'ALL');
+      const role = getAgentRole(agent);
+
+      let weeksHtml = st.weeks.map(w => {
+        const pct = Math.min(100, Math.round((w.hours / 48) * 100));
+        const barCol = w.hours > 48 ? 'var(--danger)' : (w.hours >= 45 ? 'var(--warn)' : 'var(--accent)');
+        const partsDesc = [];
+        if (w.carryIn > 0) partsDesc.push(`+${w.carryIn}h report mois préc.`);
+        w.items.forEach(it => {
+          if (it.isCarry) partsDesc.push(`+${it.hours}h (fin nuit dim. ${it.day})`);
+          else if (it.split) partsDesc.push(`${it.hours}h (début nuit dim. ${it.day})`);
+          else partsDesc.push(`${it.hours}h (le ${it.day})`);
+        });
+        return `
+          <div style="margin-bottom:8px;background:var(--bg-card-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:12.5px;">
+              <span>Semaine ${w.label} <span style="color:var(--muted);font-weight:500;">(du ${w.days[0]} au ${w.days[w.days.length-1]})</span></span>
+              <span style="color:${w.hours > 48 ? '#fca5a5' : (w.hours >= 48 ? '#fde68a' : '#fff')}">${w.hours}h / 48h</span>
+            </div>
+            <div style="height:6px;background:#0a1527;border-radius:4px;overflow:hidden;margin:6px 0;">
+              <div style="width:${pct}%;height:100%;background:${barCol};"></div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">${partsDesc.length ? partsDesc.join(' · ') : 'Repos toute la semaine (marge : 48h)'}</div>
+          </div>
+        `;
+      }).join('');
+
+      if (st.carryOutNextMonth > 0) {
+        weeksHtml += `<div class="rule-note" style="margin-top:6px;">Report vers le mois suivant (${st.nextWeekLabel}) : <strong>+${st.carryOutNextMonth}h</strong> (fin de nuit du dernier dimanche).</div>`;
+      }
+
+      const shiftsHtml = agent.shifts.map(s => {
+        const dow = DAY_SHORT[getDayOfWeekMon1(m.year, m.month, s.day) % 7];
+        const sp = splitShiftHours(s, m.year, m.month);
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border-bottom:1px solid #162844;font-size:12.5px;">
+            <div>
+              <strong>${dow} ${String(s.day).padStart(2,'0')}/${String(m.month).padStart(2,'0')}</strong>
+              <span class="badge ${s.code === 'N' ? 'b-night' : (s.code === 'J8' ? 'b-j8' : 'b-day')}" style="margin-left:5px;">${s.code} ${s.start}-${s.end}</span>
+              <span class="badge ${s.lieu === 'PARKING' ? 'b-pk' : 'b-ads'}">${s.lieu}</span>
+              ${sp.isSundaySplit ? '<span class="badge b-warn">5h+7h</span>' : ''}
+            </div>
+            <button class="btn-sm secondary" onclick="jumpToSwap('${agent.id}', ${s.day})">Permuter</button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('agentSheetContent').innerHTML = `
+        <div class="sheet-handle"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+          <div>
+            <div style="font-size:17px;font-weight:800;">${agent.name}</div>
+            <div style="font-size:12px;color:var(--muted);">Matricule : ${agent.matricule || 'N/A'} · ${role === 'N' ? 'Équipe Nuit' : 'Équipe Jour'}</div>
+          </div>
+          <button class="btn-sm secondary" onclick="closeAgentSheet()">Fermer</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-v">${st.totalHours}h</div><div class="kpi-l">Total (${st.count} vac.)</div></div>
+          <div class="kpi"><div class="kpi-v" style="color:#93c5fd;">${st.adsHours}h</div><div class="kpi-l">Poste ADS</div></div>
+          <div class="kpi"><div class="kpi-v" style="color:#d8b4fe;">${st.pkHours}h</div><div class="kpi-l">Poste Parking</div></div>
+        </div>
+        ${st.streakInfo.over6.length ? `<div class="alert-box danger">🚨 <strong>Alerte 6 jours consécutifs dépassés :</strong> ${st.streakInfo.over6.map(r => `${r.length}j d'affilée (${r.includesPrev ? 'fin mois préc. au ' + r.end : 'du ' + r.start + ' au ' + r.end})`).join(', ')}.</div>` : (st.streakInfo.at6.length ? `<div class="alert-box warn">⚠️ <strong>Limite de 6 jours consécutifs atteinte :</strong> ${st.streakInfo.at6.map(r => r.includesPrev ? 'fin mois préc. au ' + r.end : 'du ' + r.start + ' au ' + r.end).join(', ')} (ne pas ajouter de jour adjacent).</div>` : `<div style="font-size:11.5px;color:var(--muted);margin:-4px 0 10px;">Série max consécutive : <strong style="color:#86efac;">${st.streakInfo.maxStreak} jour${st.streakInfo.maxStreak > 1 ? 's' : ''}</strong> (limite légale : 6j).</div>`)}
+
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn-sm" style="flex:1;" onclick="openInPlanning('${agent.id}')">📅 Ouvrir son calendrier & permutations</button>
+        </div>
+
+        <div style="font-weight:800;font-size:13px;margin:10px 0 6px;">Détail des heures réelles par semaine (max 48h)</div>
+        ${weeksHtml}
+
+        <div style="font-weight:800;font-size:13px;margin:12px 0 6px;">Tous ses jours de travail (${MONTH_NAMES[m.month - 1]} ${m.year})</div>
+        <div style="background:var(--bg-card-2);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+          ${shiftsHtml || '<div style="padding:12px;color:var(--muted);">Aucune vacation ce mois-ci.</div>'}
+        </div>
+      `;
+      document.getElementById('agentSheet').classList.add('open');
+    }
+
+    function closeAgentSheet() {
+      document.getElementById('agentSheet').classList.remove('open');
+    }
+
+    function openInPlanning(agentId) {
+      closeAgentSheet();
+      state.selectedAgentId = agentId;
+      state.selectedDay = null;
+      switchTab('planning');
+    }
+
+    function jumpToSwap(agentId, day) {
+      closeAgentSheet();
+      state.selectedAgentId = agentId;
+      state.selectedDay = day;
+      switchTab('planning');
+      setTimeout(() => document.getElementById('swapPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    }
+
+    /* ================= TAB 2: PLANNING & SWAP ENGINE ================= */
+    function selectPlanAgent(id) {
+      state.selectedAgentId = id;
+      state.selectedDay = null;
+      renderPlanning();
+    }
+
+    function renderPlanning() {
+      const m = getMonth();
+      const agents = getWorkingAgents();
+      const sel = document.getElementById('planAgentSelect');
+      sel.innerHTML = agents.map(a => `<option value="${a.id}" ${a.id === state.selectedAgentId ? 'selected' : ''}>${a.name} (${computeAgentStats(a, m).totalHours}h)</option>`).join('');
+
+      const agent = agents.find(a => a.id === state.selectedAgentId) || agents[0];
+      if (!agent) return;
+      const st = computeAgentStats(agent, m);
+      document.getElementById('planAgentMeta').textContent = `${st.totalHours}h · ${st.count} vac.`;
+      document.getElementById('calTitle').textContent = `${MONTH_NAMES[m.month - 1]} ${m.year}`;
+
+      document.getElementById('planWeekBar').innerHTML = st.weeks.map(w => {
+        const cls = w.hours > 48 ? 'over' : (w.hours >= 45 ? 'full' : '');
+        return `<div class="wpill ${cls}" style="flex:1;"><span>${w.label}</span><span>${w.hours}/48h</span></div>`;
+      }).join('') + (st.carryOutNextMonth > 0 ? `<div class="wpill carry"><span>→${st.nextWeekLabel}</span><span>+${st.carryOutNextMonth}h</span></div>` : '');
+
+      // Build Calendar Grid (Mon=1 .. Sun=7)
+      const firstDow = getDayOfWeekMon1(m.year, m.month, 1);
+      const byDay = {};
+      agent.shifts.forEach(s => byDay[s.day] = s);
+
+      let html = '';
+      for (let i = 1; i < firstDow; i++) html += `<div class="cal-day empty"></div>`;
+      for (let d = 1; d <= m.daysInMonth; d++) {
+        const sh = byDay[d];
+        const isSun = getDayOfWeekMon1(m.year, m.month, d) === 7;
+        if (!sh) {
+          html += `<div class="cal-day"><div class="cal-num" style="color:var(--muted);">${d}</div><div style="font-size:10px;color:#334c70;text-align:center;">Repos</div></div>`;
+        } else {
+          const sp = splitShiftHours(sh, m.year, m.month);
+          const selCls = state.selectedDay === d ? 'selected' : '';
+          html += `
+            <div class="cal-day has-shift shift-${sh.code} ${selCls}" onclick="selectShiftForSwap(${d})">
+              <div class="cal-num"><span>${d}</span>${sp.isSundaySplit ? '<span class="cal-sun-tag">5+7h</span>' : ''}</div>
+              <div class="cal-code">${sh.code}</div>
+              <div class="cal-time">${sh.start.slice(0,2)}-${sh.end.slice(0,2)}</div>
+              <div class="cal-lieu ${sh.lieu}">${sh.lieu === 'PARKING' ? 'PK' : 'ADS'}</div>
+            </div>
+          `;
+        }
+      }
+      document.getElementById('calGrid').innerHTML = html;
+
+      if (state.selectedDay && byDay[state.selectedDay]) {
+        renderSwapPanel(agent, byDay[state.selectedDay]);
+      } else {
+        document.getElementById('swapPanel').style.display = 'none';
+      }
+    }
+
+    function selectShiftForSwap(day) {
+      state.selectedDay = (state.selectedDay === day) ? null : day;
+      renderPlanning();
+    }
+
+    function renderSwapPanel(agentA, shiftA) {
+      const m = getMonth();
+      const panel = document.getElementById('swapPanel');
+      panel.style.display = 'block';
+      const dow = DAY_SHORT[getDayOfWeekMon1(m.year, m.month, shiftA.day) % 7];
+      const spA = splitShiftHours(shiftA, m.year, m.month);
+      const roleA = shiftA.code === 'N' ? 'N' : 'J';
+
+      const directOk = [];
+      const directNo = [];
+      const swaps1v1 = [];
+
+      const agents = getWorkingAgents();
+      for (const cand of agents) {
+        if (cand.id === agentA.id) continue;
+        // Prioritize same team (Nuit with Nuit, Jour with Jour), still compute others below
+        const sameTeam = (roleA === 'N' && getAgentRole(cand) === 'N') || (roleA === 'J' && getAgentRole(cand) !== 'N');
+
+        // 1. Direct takeover: cand takes shiftA
+        const resDirect = validateSchedule([...cand.shifts, { ...shiftA }], cand, m);
+        const beforeSt = computeAgentStats(cand, m);
+        if (resDirect.ok) {
+          directOk.push({ cand, sameTeam, beforeSt, afterSt: resDirect.stats });
+        } else {
+          directNo.push({ cand, sameTeam, reason: resDirect.reason });
+        }
+
+        // 2. 1-for-1 Swap: A gives shiftA to cand, cand gives shiftB (same shift type) to A
+        for (const shiftB of cand.shifts) {
+          if (shiftB.day === shiftA.day) continue;
+          if ((shiftB.code === 'N') !== (shiftA.code === 'N')) continue; // keep Night↔Night, Day↔Day
+          const newA = [...agentA.shifts.filter(s => s.day !== shiftA.day), { ...shiftB }];
+          const newB = [...cand.shifts.filter(s => s.day !== shiftB.day), { ...shiftA }];
+          const checkA = validateSchedule(newA, agentA, m);
+          const checkB = validateSchedule(newB, cand, m);
+          if (checkA.ok && checkB.ok) {
+            swaps1v1.push({ cand, shiftB, checkA, checkB });
+          }
+        }
+      }
+
+      directOk.sort((a, b) => (b.sameTeam - a.sameTeam) || (a.beforeSt.totalHours - b.beforeSt.totalHours));
+
+      const affectedWeeksText = spA.parts.map(p => `${p.weekLabel} (+${p.hours}h)`).join(' et ');
+
+      let html = `
+        <div class="card-title">
+          <span>Vacation du ${dow} ${shiftA.day} ${MONTH_NAMES[m.month - 1]} (${shiftA.code} ${shiftA.start}-${shiftA.end} · ${shiftA.lieu})</span>
+        </div>
+        <div class="rule-note">Impact horaire réel : <strong>${affectedWeeksText}</strong>${spA.isSundaySplit ? ' (bascule minuit Dim→Lun prise en compte)' : ''}.</div>
+
+        <div style="font-weight:800;font-size:13px;margin:10px 0 6px;color:#86efac;">✅ Remplacement direct possible (${directOk.length})</div>
+      `;
+
+      if (!directOk.length) {
+        html += `<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Aucun agent libre ne peut reprendre cette vacation sans dépasser 48h, le repos de 11h ou les 6 jours consécutifs. Regarde les permutations 1↔1 ci-dessous.</div>`;
+      } else {
+        directOk.forEach(item => {
+          const wInfo = spA.parts.map(p => {
+            const b = item.beforeSt.weekMap[p.weekKey]?.hours ?? 0;
+            const af = item.afterSt.weekMap[p.weekKey]?.hours ?? (item.afterSt.carryOutNextMonth);
+            return `${p.weekLabel}: ${b}h→<strong>${af}h</strong>`;
+          }).join(' · ');
+          html += `
+            <div class="cand-card valid">
+              <div>
+                <div style="font-weight:800;">${item.cand.name} ${item.sameTeam ? '' : '<span class="badge b-warn">Autre équipe</span>'}</div>
+                <div style="font-size:11.5px;color:var(--muted);">${wInfo} · Total mois: ${item.beforeSt.totalHours}h→${item.afterSt.totalHours}h</div>
+              </div>
+              <div style="display:flex;gap:5px;flex-shrink:0;">
+                <button class="btn-wa mini" onclick="openWaDirect('${agentA.id}','${item.cand.id}',${shiftA.day})">💬 WhatsApp</button>
+                <button class="btn-sm" onclick="simulateGive('${agentA.id}','${item.cand.id}',${shiftA.day})">Simuler</button>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      html += `<div style="font-weight:800;font-size:13px;margin:14px 0 6px;color:#93c5fd;">🔄 Permutations 1 contre 1 valides (${swaps1v1.length})</div>`;
+      if (!swaps1v1.length) {
+        html += `<div style="font-size:12px;color:var(--muted);">Aucune permutation 1↔1 compatible trouvée.</div>`;
+      } else {
+        // Group by candidate for clean reading
+        const grouped = {};
+        swaps1v1.forEach(sw => {
+          grouped[sw.cand.id] = grouped[sw.cand.id] || { cand: sw.cand, options: [] };
+          grouped[sw.cand.id].options.push(sw);
+        });
+        Object.values(grouped).forEach(g => {
+          const btns = g.options.map(op => {
+            const dB = DAY_SHORT[getDayOfWeekMon1(m.year, m.month, op.shiftB.day) % 7];
+            return `<span class="swap-opt-group"><button class="btn-sm secondary" style="padding:5px 8px;" onclick="simulateSwap('${agentA.id}',${shiftA.day},'${g.cand.id}',${op.shiftB.day})">vs ${dB} ${op.shiftB.day} (${op.shiftB.lieu === 'PARKING' ? 'PK' : 'ADS'})</button><button class="btn-wa mini" title="Proposer cet échange sur WhatsApp" onclick="openWaSwap('${agentA.id}',${shiftA.day},'${g.cand.id}',${op.shiftB.day})">💬</button></span>`;
+          }).join('');
+          html += `
+            <div class="cand-card valid" style="flex-direction:column;align-items:flex-start;">
+              <div style="font-weight:800;margin-bottom:4px;">${g.cand.name} <span style="font-size:11px;color:var(--muted);font-weight:500;">(tu prends un de ses jours :)</span></div>
+              <div style="display:flex;flex-wrap:wrap;">${btns}</div>
+            </div>
+          `;
+        });
+      }
+
+      html += `
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:700;">Voir les agents bloqués (${directNo.length})</summary>
+          <div style="margin-top:8px;">
+            ${directNo.map(x => `<div class="cand-card blocked"><div><strong>${x.cand.name}</strong><div style="font-size:11px;color:#fca5a5;">${x.reason}</div></div></div>`).join('')}
+          </div>
+        </details>
+      `;
+
+      panel.innerHTML = html;
+    }
+
+    function ensureSimClone() {
+      if (!state.simShifts) {
+        state.simShifts = JSON.parse(JSON.stringify(getMonth().agents));
+      }
+    }
+
+    function simulateGive(fromId, toId, day) {
+      ensureSimClone();
+      const fromA = state.simShifts.find(a => a.id === fromId);
+      const toA = state.simShifts.find(a => a.id === toId);
+      const idx = fromA.shifts.findIndex(s => s.day === day);
+      if (idx === -1) return;
+      const [sh] = fromA.shifts.splice(idx, 1);
+      toA.shifts.push(sh);
+      toA.shifts.sort((a, b) => a.day - b.day);
+      state.simCount++;
+      state.selectedDay = null;
+      updateSimBanner();
+      renderPlanning();
+      showToast(`Simulé : le ${day} repris par ${toA.name}`);
+    }
+
+    function simulateSwap(idA, dayA, idB, dayB) {
+      ensureSimClone();
+      const a = state.simShifts.find(x => x.id === idA);
+      const b = state.simShifts.find(x => x.id === idB);
+      const iA = a.shifts.findIndex(s => s.day === dayA);
+      const iB = b.shifts.findIndex(s => s.day === dayB);
+      if (iA === -1 || iB === -1) return;
+      const [shA] = a.shifts.splice(iA, 1);
+      const [shB] = b.shifts.splice(iB, 1);
+      a.shifts.push(shB); a.shifts.sort((x, y) => x.day - y.day);
+      b.shifts.push(shA); b.shifts.sort((x, y) => x.day - y.day);
+      state.simCount++;
+      state.selectedDay = null;
+      updateSimBanner();
+      renderAll();
+      showToast(`Permutation simulée : ${dayA} ↔ ${dayB}`);
+    }
+
+    function resetSimulation() {
+      state.simShifts = null;
+      state.simCount = 0;
+      state.selectedDay = null;
+      updateSimBanner();
+      renderAll();
+      showToast('Planning officiel rétabli');
+    }
+
+    function updateSimBanner() {
+      const b = document.getElementById('simBanner');
+      if (state.simCount > 0) {
+        b.classList.add('active');
+        document.getElementById('simText').textContent = `Simulation active : ${state.simCount} modification${state.simCount > 1 ? 's' : ''}`;
+      } else {
+        b.classList.remove('active');
+      }
+    }
+
+    /* ================= TAB 3: COMPARE 2 AGENTS ================= */
+    function renderCompare() {
+      const m = getMonth();
+      const agents = getWorkingAgents();
+      const selA = document.getElementById('cmpA');
+      const selB = document.getElementById('cmpB');
+      const sig = state.currentMonthKey + ':' + agents.map(a => a.id).join(',');
+      if (selA.dataset.sig !== sig) {
+        const opts = agents.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+        selA.innerHTML = opts; selB.innerHTML = opts;
+        selA.dataset.sig = sig;
+      }
+      selA.value = state.cmpA; selB.value = state.cmpB;
+      state.cmpA = selA.value; state.cmpB = selB.value;
+
+      const a = agents.find(x => x.id === state.cmpA);
+      const b = agents.find(x => x.id === state.cmpB);
+      if (!a || !b) return;
+
+      const stA = computeAgentStats(a, m);
+      const stB = computeAgentStats(b, m);
+      document.getElementById('cmpSummary').innerHTML = `
+        <div class="row" style="justify-content:space-between;font-size:12px;">
+          <div><strong>${a.name.split(',')[0]}</strong> : ${stA.totalHours}h (${stA.weeks.map(w => w.label+':'+w.hours+'h').join(' ')})</div>
+          <div><strong>${b.name.split(',')[0]}</strong> : ${stB.totalHours}h (${stB.weeks.map(w => w.label+':'+w.hours+'h').join(' ')})</div>
+        </div>
+      `;
+
+      const mapA = {}, mapB = {};
+      a.shifts.forEach(s => mapA[s.day] = s);
+      b.shifts.forEach(s => mapB[s.day] = s);
+
+      let html = `<div class="cmp-row head"><div>Jour</div><div>${a.name.split(',')[0]}</div><div>${b.name.split(',')[0]}</div><div>Action</div></div>`;
+      for (let d = 1; d <= m.daysInMonth; d++) {
+        const sA = mapA[d], sB = mapB[d];
+        const dow = DAY_SHORT[getDayOfWeekMon1(m.year, m.month, d) % 7];
+        const fmt = s => s ? `<span class="badge ${s.code === 'N' ? 'b-night' : (s.code === 'J8' ? 'b-j8' : 'b-day')}">${s.code} ${s.lieu === 'PARKING' ? 'PK' : 'ADS'}</span>` : `<span style="color:#476289;">Repos</span>`;
+        let act = '';
+        if (sA && !sB) {
+          const ok = validateSchedule([...b.shifts, { ...sA }], b, m).ok;
+          act = ok ? `<div style="display:flex;gap:3px;justify-content:flex-end;"><button class="btn-sm" style="padding:5px 7px;" onclick="simulateGive('${a.id}','${b.id}',${d})">→B</button><button class="btn-wa mini" style="padding:5px 6px;" onclick="openWaDirect('${a.id}','${b.id}',${d})">💬</button></div>` : `<span style="font-size:10px;color:#fca5a5;">Bloqué</span>`;
+        } else if (!sA && sB) {
+          const ok = validateSchedule([...a.shifts, { ...sB }], a, m).ok;
+          act = ok ? `<div style="display:flex;gap:3px;justify-content:flex-end;"><button class="btn-sm secondary" style="padding:5px 7px;" onclick="simulateGive('${b.id}','${a.id}',${d})">←A</button><button class="btn-wa mini" style="padding:5px 6px;" onclick="openWaDirect('${b.id}','${a.id}',${d})">💬</button></div>` : `<span style="font-size:10px;color:#fca5a5;">Bloqué</span>`;
+        } else if (!sA && !sB) {
+          act = `<span style="font-size:10px;color:#86efac;">Libre×2</span>`;
+        } else {
+          act = `<span style="font-size:10px;color:var(--muted);">Ensemble</span>`;
+        }
+        html += `<div class="cmp-row"><div style="${dow === 'Dim' ? 'color:#fbbf24;font-weight:800;' : ''}">${dow} ${d}</div><div>${fmt(sA)}</div><div>${fmt(sB)}</div><div>${act}</div></div>`;
+      }
+      document.getElementById('cmpTable').innerHTML = html;
+    }
+
+    /* ================= TAB 4: UNIVERSAL ONET / E-BMSOFT PDF PARSER ================= */
+    function renderPdfTab() {
+      const keys = Object.keys(state.months).sort().reverse();
+      document.getElementById('monthsCountBadge').textContent = `${keys.length} mois`;
+      document.getElementById('savedMonthsList').innerHTML = keys.map(k => {
+        const m = state.months[k];
+        const totVac = m.agents.reduce((acc, a) => acc + a.shifts.length, 0);
+        const totH = m.agents.reduce((acc, a) => acc + a.shifts.reduce((s, x) => s + x.hours, 0), 0);
+        const active = k === state.currentMonthKey;
+        return `
+          <div class="cand-card ${active ? 'valid' : ''}">
+            <div>
+              <div style="font-weight:800;">${MONTH_NAMES[m.month - 1]} ${m.year} ${active ? '<span class="badge b-ok">Actif</span>' : ''}</div>
+              <div style="font-size:11.5px;color:var(--muted);">${m.agents.length} agents · ${totVac} vacations · ${totH}h</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              ${!active ? `<button class="btn-sm" onclick="loadMonthState('${k}');switchTab('team');">Ouvrir</button>` : ''}
+              ${keys.length > 1 ? `<button class="btn-sm danger" onclick="deleteMonth('${k}')">Suppr.</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const m = getMonth();
+      const sel = document.getElementById('carryAgentSel');
+      sel.innerHTML = m.agents.map(a => {
+        const c = getCarryInForAgent(a, m);
+        return `<option value="${a.id}">${a.name} ${c.hours > 0 ? '(actuel: +' + c.hours + 'h)' : ''}</option>`;
+      }).join('');
+    }
+
+    function saveManualCarry() {
+      const m = getMonth();
+      const aid = document.getElementById('carryAgentSel').value;
+      const hrs = Number(document.getElementById('carryHoursSel').value);
+      m.manualCarryIn = m.manualCarryIn || {};
+      if (hrs > 0) m.manualCarryIn[aid] = hrs;
+      else delete m.manualCarryIn[aid];
+      persistMonths();
+      renderPdfTab();
+      showToast(`Report enregistré : +${hrs}h sur la 1re semaine`);
+    }
+
+    function deleteMonth(k) {
+      if (Object.keys(state.months).length <= 1) return;
+      delete state.months[k];
+      persistMonths();
+      if (state.currentMonthKey === k) {
+        loadMonthState(Object.keys(state.months).sort().reverse()[0]);
+      } else {
+        updateMonthSelector();
+        renderPdfTab();
+      }
+      showToast('Mois supprimé');
+    }
+
+    async function handlePdfFile(file) {
+      if (!file) return;
+      const status = document.getElementById('pdfStatus');
+      status.innerHTML = `<span class="badge b-ads">Analyse du PDF en cours...</span>`;
+      try {
+        const pdfjsLib = await loadPdfJs();
+        const arrayBuf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const parsed = await parseOnetPdf(pdf, file.name);
+        if (!parsed.agents.length) {
+          throw new Error("Aucun agent détecté. Vérifie qu'il s'agit bien d'un planning mensuel ONET / e-bmsoft.");
+        }
+        state.months[parsed.key] = parsed;
+        persistMonths();
+        loadMonthState(parsed.key);
+        const totVac = parsed.agents.reduce((s, a) => s + a.shifts.length, 0);
+        const totH = parsed.agents.reduce((s, a) => s + a.shifts.reduce((x, y) => x + y.hours, 0), 0);
+        status.innerHTML = `<div class="badge b-ok" style="padding:8px 10px;white-space:normal;">✅ ${MONTH_NAMES[parsed.month - 1]} ${parsed.year} importé ! ${parsed.agents.length} agents · ${totVac} vacations · ${totH}h (${pdf.numPages} pages).</div>`;
+        showToast(`${MONTH_NAMES[parsed.month - 1]} ${parsed.year} prêt !`);
+      } catch (err) {
+        status.innerHTML = `<div class="badge b-danger" style="padding:8px 10px;white-space:normal;">Erreur import PDF : ${err.message}</div>`;
+      }
+      document.getElementById('pdfInput').value = '';
+    }
+
+    // Coordinate-based e-bmsoft / ONET PDF parser (works for ANY month 28..31 days & multi-page ADS/PARKING)
+    async function parseOnetPdf(pdf, fileName) {
+      let monthMeta = null;
+      const agentsMap = new Map();
+      const lieuxFound = new Set();
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1.0 });
+        const tc = await page.getTextContent();
+
+        // Normalize PDF.js text items into word-level tokens with top-down Y & center X
+        const items = [];
+        for (const raw of tc.items) {
+          const text = (raw.str || '').trim();
+          if (!text) continue;
+          const x0 = raw.transform[4];
+          const yTop = vp.height - raw.transform[5];
+          const w = raw.width || (text.length * 4.5);
+          // Split combined multi-token items proportionally if needed
+          if (/\s+/.test(text) && (/(\d{2}:\d{2})/.test(text) || /^(\d{1,2}\s+)+\d{1,2}$/.test(text))) {
+            const parts = text.split(/\s+/);
+            const totalChars = text.length;
+            let cursor = 0;
+            for (const part of parts) {
+              const idx = text.indexOf(part, cursor);
+              const px0 = x0 + (idx / totalChars) * w;
+              const pw = (part.length / totalChars) * w;
+              items.push({ str: part, x: px0, x1: px0 + pw, cx: px0 + pw / 2, y: yTop, w: pw });
+              cursor = idx + part.length;
+            }
+          } else {
+            items.push({ str: text, x: x0, x1: x0 + w, cx: x0 + w / 2, y: yTop, w });
+          }
+        }
+
+        // 1. Header date & Lieu
+        const topItems = items.filter(it => it.y < 145).sort((a, b) => (Math.round(a.y / 4) - Math.round(b.y / 4)) || (a.x - b.x));
+        const headerStr = topItems.map(i => i.str).join(' ');
+        const mDate = headerStr.match(/Du\s+(\d{2})\/(\d{2})\/(\d{4})\s+au\s+(\d{2})\/(\d{2})\/(\d{4})/i);
+        if (mDate && !monthMeta) {
+          monthMeta = { year: parseInt(mDate[3], 10), month: parseInt(mDate[2], 10), daysInMonth: parseInt(mDate[4], 10) };
+        } else if (!monthMeta) {
+          const allDates = [...headerStr.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)];
+          if (allDates.length >= 2) {
+            const startD = allDates[0], endD = allDates[1];
+            monthMeta = { year: parseInt(startD[3], 10), month: parseInt(startD[2], 10), daysInMonth: parseInt(endD[1], 10) };
+          }
+        }
+
+        let lieuLabel = 'ADS';
+        const lieuTok = topItems.find(it => /^lieu/i.test(it.str));
+        if (lieuTok) {
+          const lieuLine = topItems.filter(it => Math.abs(it.y - lieuTok.y) < 6 && it.x > lieuTok.x + 10).sort((a, b) => a.x - b.x);
+          const parts = [];
+          for (const it of lieuLine) {
+            if (/^\d{5}$/.test(it.str)) break;
+            if (it.str !== ':') parts.push(it.str);
+          }
+          const fullLieu = parts.join(' ').toUpperCase();
+          if (fullLieu.includes('PARKING')) lieuLabel = 'PARKING';
+          else if (fullLieu.includes('ADS')) lieuLabel = 'ADS';
+          else if (fullLieu) lieuLabel = fullLieu.slice(0, 14);
+        }
+        lieuxFound.add(lieuLabel);
+
+        // 2. Find "Salarié" & "Total" column headers
+        const salTok = items.find(it => /salari/i.test(it.str));
+        if (!salTok) continue;
+        const totTok = items.find(it => /^total$/i.test(it.str) && Math.abs(it.y - salTok.y) < 16);
+        const xTotal = totTok ? totTok.x : vp.width - 75;
+
+        // 3. Find day column centers (1..28/29/30/31)
+        const dayCands = items
+          .filter(it => it.y >= salTok.y + 2 && it.y <= salTok.y + 24 && it.x > salTok.x + 70 && it.x < xTotal && /^\d{1,2}$/.test(it.str))
+          .sort((a, b) => a.x - b.x);
+
+        const colX = {};
+        let expected = 1;
+        for (const it of dayCands) {
+          const val = parseInt(it.str, 10);
+          if (val === expected) {
+            colX[val] = it.cx;
+            expected++;
+          }
+        }
+        const daysCount = expected - 1;
+        if (daysCount < 28) continue;
+        if (!monthMeta) {
+          const now = new Date();
+          monthMeta = { year: now.getFullYear(), month: now.getMonth() + 1, daysInMonth: daysCount };
+        }
+
+        const colStep = (colX[daysCount] - colX[1]) / (daysCount - 1);
+        const leftBoundary = colX[1] - colStep * 0.65;
+
+        // 4. Vertical table bounds
+        const yStart = salTok.y + 26;
+        const botY = items
+          .filter(it => it.y > yStart + 10 && ((/^total$/i.test(it.str) && it.x < leftBoundary) || (/^edit/i.test(it.str) && it.x < 110) || /^ATTENTION/i.test(it.str)))
+          .map(it => it.y);
+        const yEnd = botY.length ? Math.min(...botY) - 3 : vp.height - 50;
+
+        const body = items.filter(it => it.y >= yStart && it.y <= yEnd);
+
+        // 5. Group left-column lines to detect agent names & matricules
+        const leftItems = body.filter(it => it.x < leftBoundary).sort((a, b) => (a.y - b.y) || (a.x - b.x));
+        const lines = [];
+        for (const it of leftItems) {
+          if (!lines.length || Math.abs(it.y - lines[lines.length - 1].y) > 4.5) {
+            lines.push({ y: it.y, items: [it] });
+          } else {
+            lines[lines.length - 1].items.push(it);
+          }
+        }
+
+        const isMat = txt => /^(\d{6,}|[A-Z]\d{3,}-[A-Z0-9-]+)$/i.test(txt.trim());
+        const agentRows = [];
+        for (const ln of lines) {
+          let txt = ln.items.sort((a, b) => a.x - b.x).map(i => i.str).join(' ').trim();
+          if (!txt) continue;
+          if (isMat(txt)) {
+            if (agentRows.length && !agentRows[agentRows.length - 1].matricule && (ln.y - agentRows[agentRows.length - 1].y) < 20) {
+              agentRows[agentRows.length - 1].matricule = txt;
+            }
+          } else {
+            // Catch long name overflowing slightly into column 1
+            const extra = body.filter(it => Math.abs(it.y - ln.y) < 3 && it.x >= leftBoundary && it.x < colX[1] + 4 && !/^(N|J|J8|\d{2}:\d{2})$/.test(it.str));
+            for (const ex of extra.sort((a, b) => a.x - b.x)) {
+              let s = ex.str;
+              if (/[A-Z]{5,}K$/.test(s)) s = s.slice(0, -1) + 'E';
+              txt += ' ' + s;
+            }
+            agentRows.push({ name: txt.replace(/\s+/g, ' ').trim(), matricule: '', y: ln.y });
+          }
+        }
+
+        // 6. Extract shifts per agent row band using HH:MM time tokens
+        for (let idx = 0; idx < agentRows.length; idx++) {
+          const ar = agentRows[idx];
+          const bTop = ar.y - 5;
+          const bBot = (idx + 1 < agentRows.length) ? agentRows[idx + 1].y - 5 : yEnd;
+
+          const timeToks = body.filter(it => it.y >= bTop && it.y < bBot && it.cx >= leftBoundary - 5 && it.cx <= colX[daysCount] + colStep * 0.6 && /^\d{2}:\d{2}$/.test(it.str));
+          const byDay = {};
+          for (const tt of timeToks) {
+            let bestD = 1, bestDist = Infinity;
+            for (let d = 1; d <= daysCount; d++) {
+              const dist = Math.abs(colX[d] - tt.cx);
+              if (dist < bestDist) { bestDist = dist; bestD = d; }
+            }
+            if (bestDist <= colStep * 0.6) {
+              byDay[bestD] = byDay[bestD] || [];
+              byDay[bestD].push(tt);
+            }
+          }
+
+          const key = ar.matricule || ar.name.toUpperCase();
+          if (!agentsMap.has(key)) {
+            agentsMap.set(key, { id: key, name: ar.name, matricule: ar.matricule, shifts: [] });
+          }
+          const ag = agentsMap.get(key);
+
+          for (const dStr of Object.keys(byDay)) {
+            const d = parseInt(dStr, 10);
+            const toks = byDay[d].sort((a, b) => a.y - b.y);
+            if (toks.length >= 2) {
+              const start = toks[0].str;
+              const end = toks[1].str;
+              const sMin = parseHHMM(start), eMin = parseHHMM(end);
+              const isNight = eMin <= sMin;
+              const hours = isNight ? (eMin + 1440 - sMin) / 60 : (eMin - sMin) / 60;
+              const codeTok = body.find(it => it.y >= bTop && it.y < toks[0].y - 1.5 && Math.abs(it.cx - colX[d]) <= colStep * 0.48 && /^[A-Z][A-Z0-9]{0,3}$/.test(it.str));
+              const code = codeTok ? codeTok.str : (isNight ? 'N' : (hours <= 8 ? 'J8' : 'J'));
+              if (!ag.shifts.some(x => x.day === d && x.start === start && x.lieu === lieuLabel)) {
+                ag.shifts.push({ day: d, code, start, end, hours, lieu: lieuLabel });
+              }
+            }
+          }
+        }
+      }
+
+      const agents = Array.from(agentsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+      agents.forEach(a => a.shifts.sort((x, y) => x.day - y.day));
+
+      const mKey = `${monthMeta.year}-${String(monthMeta.month).padStart(2, '0')}`;
+      return {
+        key: mKey,
+        year: monthMeta.year,
+        month: monthMeta.month,
+        daysInMonth: monthMeta.daysInMonth,
+        site: `ONET SA — ${Array.from(lieuxFound).join(' & ')}`,
+        importedAt: new Date().toISOString().slice(0, 10),
+        sourceFile: fileName,
+        agents,
+        manualCarryIn: {}
+      };
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state.months, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `security-planning-sauvegarde.json`;
+      a.click();
+      showToast('Sauvegarde exportée');
+    }
+
+    function importBackup(file) {
+      if (!file) return;
+      file.text().then(txt => {
+        const obj = JSON.parse(txt);
+        state.months = { ...state.months, ...obj };
+        persistMonths();
+        updateMonthSelector();
+        renderPdfTab();
+        showToast('Sauvegarde importée !');
+      }).catch(() => showToast('Fichier JSON invalide'));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+
+    /* ================= WHATSAPP SHARE ENGINE ================= */
+    function formatFirstName(fullName) {
+      if (!fullName) return '';
+      if (fullName.includes(',')) {
+        const parts = fullName.split(',')[1].trim().split(/\s+/);
+        const fn = parts[0] || fullName;
+        return fn.charAt(0).toUpperCase() + fn.slice(1).toLowerCase();
+      }
+      const parts = fullName.trim().split(/\s+/);
+      const last = parts[parts.length - 1];
+      return last.charAt(0).toUpperCase() + last.slice(1).toLowerCase();
+    }
+
+    function formatDateFr(day, m) {
+      const dow = DAY_SHORT[getDayOfWeekMon1(m.year, m.month, day) % 7];
+      return `${dow} ${String(day).padStart(2, '0')} ${MONTH_NAMES[m.month - 1].toLowerCase()}`;
+    }
+
+    function openWaModal(subtitle, message) {
+      document.getElementById('waSheetSub').textContent = subtitle;
+      document.getElementById('waText').value = message;
+      syncWaLink();
+      document.getElementById('waSheet').classList.add('open');
+    }
+
+    function closeWaSheet() {
+      document.getElementById('waSheet').classList.remove('open');
+    }
+
+    function syncWaLink() {
+      const txt = document.getElementById('waText').value;
+      document.getElementById('waSendLink').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+    }
+
+    function copyWaMessage() {
+      const el = document.getElementById('waText');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value).then(() => showToast('Message copié !')).catch(() => {
+          el.select(); document.execCommand('copy'); showToast('Message copié !');
+        });
+      } else {
+        el.select(); document.execCommand('copy'); showToast('Message copié !');
+      }
+    }
+
+    function openWaDirect(fromId, toId, day) {
+      const m = getMonth();
+      const agents = getWorkingAgents();
+      const fromA = agents.find(a => a.id === fromId);
+      const toA = agents.find(a => a.id === toId);
+      if (!fromA || !toA) return;
+      const sh = fromA.shifts.find(s => s.day === day);
+      if (!sh) return;
+      const sp = splitShiftHours(sh, m.year, m.month);
+      const beforeSt = computeAgentStats(toA, m);
+      const afterRes = validateSchedule([...toA.shifts, { ...sh }], toA, m);
+      const wTxt = afterRes.ok ? sp.parts.map(p => {
+        const b = beforeSt.weekMap[p.weekKey]?.hours ?? 0;
+        const af = afterRes.stats.weekMap[p.weekKey]?.hours ?? afterRes.stats.carryOutNextMonth;
+        return `${p.weekLabel} : ${b}h → ${af}h`;
+      }).join(' | ') : '';
+
+      const msg = [
+        `Salut ${formatFirstName(toA.name)},`,
+        `Est-ce que ça t'arrangerait de reprendre ma vacation du *${formatDateFr(day, m)}* (${sh.code} ${sh.start}–${sh.end} · ${sh.lieu}) ?`,
+        wTxt ? `✅ J'ai vérifié le planning : tu restes dans les clous (${wTxt}, max 48h/sem, repos 11h et 6j consécutifs OK).` : `✅ Vérifié sur le planning (48h, 11h et 6j consécutifs OK).`,
+        `Dis-moi si c'est bon pour toi !`
+      ].join('\n\n');
+      openWaModal(`Remplacement direct → ${toA.name}`, msg);
+    }
+
+    function openWaSwap(idA, dayA, idB, dayB) {
+      const m = getMonth();
+      const agents = getWorkingAgents();
+      const a = agents.find(x => x.id === idA);
+      const b = agents.find(x => x.id === idB);
+      if (!a || !b) return;
+      const shA = a.shifts.find(s => s.day === dayA);
+      const shB = b.shifts.find(s => s.day === dayB);
+      if (!shA || !shB) return;
+
+      const msg = [
+        `Salut ${formatFirstName(b.name)},`,
+        `Est-ce qu'on pourrait faire une permutation sur le planning de *${MONTH_NAMES[m.month - 1]} ${m.year}* ?`,
+        `• Je te laisse : *${formatDateFr(dayA, m)}* (${shA.code} ${shA.start}–${shA.end} · ${shA.lieu})\n• Je prends ta vacation : *${formatDateFr(dayB, m)}* (${shB.code} ${shB.start}–${shB.end} · ${shB.lieu})`,
+        `✅ J'ai vérifié pour nous deux : ≤ 48h/semaine (bascule dim. 5h/7h incluse), repos 11h et max 6 jours consécutifs respectés.`,
+        `Dis-moi si ça te convient !`
+      ].join('\n\n');
+      openWaModal(`Permutation 1↔1 avec ${b.name}`, msg);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

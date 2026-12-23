@@ -1,0 +1,9 @@
+{
+  "appId": "com.security.planning",
+  "appName": "Security Planning",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#071120",
+    "allowMixedContent": true
+  }
+}

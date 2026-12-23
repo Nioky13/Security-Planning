@@ -1,0 +1,19 @@
+{
+  "name": "security-planning-android",
+  "version": "1.1.0",
+  "description": "Application Android Security Planning (import PDF ONET multi-mois, calcul 48h r\u00e9el 5h/7h et permutations)",
+  "scripts": {
+    "prepare-web": "node scripts/prepare-web.js",
+    "apply-icons": "node scripts/apply-android-icons.js",
+    "android:init": "npm run prepare-web && npx cap add android && npm run apply-icons && npx cap sync android",
+    "android:sync": "npm run prepare-web && npm run apply-icons && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "pdfjs-dist": "3.11.174"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

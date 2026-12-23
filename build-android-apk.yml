@@ -1,0 +1,49 @@
+name: Build Security Planning APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installer Java 17 (requis par Gradle Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Installer les dependances (Capacitor + PDF.js hors-ligne)
+        run: npm install
+
+      - name: Preparer le projet Android + Logo SECURITY
+        run: |
+          npm run prepare-web
+          npx cap add android
+          npm run apply-icons
+          npx cap sync android
+
+      - name: Compiler l APK Android (Debug pret a installer)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Renommer et publier Security-Planning.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Security-Planning.apk
+
+      - name: Uploader l APK telechargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Security-Planning-APK
+          path: Security-Planning.apk
